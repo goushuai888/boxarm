@@ -1,0 +1,111 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  email     String   @unique
+  password  String
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Device {
+  id          Int      @id @default(autoincrement())
+  deviceId    String   @unique
+  deviceName  String
+  status      DeviceStatus @default(OFFLINE)
+  systemInfo  Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  deviceLogs DeviceLog[]
+  alerts     Alert[]
+
+  @@map("devices")
+}
+
+model DeviceLog {
+  id        Int        @id @default(autoincrement())
+  deviceId  String
+  level     LogLevel   @default(INFO)
+  message   String
+  data      Json?
+  createdAt DateTime   @default(now())
+
+  device Device @relation(fields: [deviceId], references: [deviceId], onDelete: Cascade)
+
+  @@map("device_logs")
+}
+
+model AlertRule {
+  id                   Int      @id @default(autoincrement())
+  name                 String
+  condition            String
+  threshold            Float
+  deviceId             String?
+  isActive             Boolean  @default(true)
+  notificationChannels Json
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  alerts Alert[]
+
+  @@map("alert_rules")
+}
+
+model Alert {
+  id          Int        @id @default(autoincrement())
+  ruleId      Int
+  deviceId    String
+  level       AlertLevel
+  message     String
+  data        Json?
+  isResolved  Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  resolvedAt  DateTime?
+
+  rule  AlertRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  device Device   @relation(fields: [deviceId], references: [deviceId], onDelete: Cascade)
+
+  @@map("alerts")
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum DeviceStatus {
+  ONLINE
+  OFFLINE
+}
+
+enum LogLevel {
+  INFO
+  WARN
+  ERROR
+  DEBUG
+}
+
+enum AlertLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
